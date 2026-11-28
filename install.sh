@@ -195,6 +195,31 @@ link_config swayosd
 link_config lsd
 link_config ranger
 
+# ── Notificaciones: swaync como único demonio ────────────────
+# Si hay otro demonio instalado (mako, dunst…), D-Bus puede arrancarlo
+# antes que swaync y las notificaciones pierden el tema Cyberpunk.
+section "Notificaciones (swaync)"
+
+DBUS_USER_SERVICES="$HOME/.local/share/dbus-1/services"
+mkdir -p "$DBUS_USER_SERVICES"
+cat > "$DBUS_USER_SERVICES/org.freedesktop.Notifications.service" <<'EOF'
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=/usr/bin/swaync
+SystemdService=swaync.service
+EOF
+success "D-Bus: org.freedesktop.Notifications → swaync"
+
+for daemon in mako dunst; do
+    if systemctl --user cat "$daemon.service" &>/dev/null; then
+        if systemctl --user mask "$daemon.service" &>/dev/null; then
+            success "$daemon.service bloqueado (conflicto con swaync)"
+        else
+            warn "No se pudo bloquear $daemon.service (¿sin sesión de usuario?)"
+        fi
+    fi
+done
+
 # ── Tema GTK Arasaka-Red ──────────────────────────────────────
 section "Tema GTK Arasaka-Red"
 
